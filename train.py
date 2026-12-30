@@ -16,18 +16,18 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
 MODEL_PATH = Path(__file__).parent / "house_price_model.joblib"
 
-# ---------- Données ----------
+# data
 df = fetch_california_housing(as_frame=True).frame
 X = df.drop(columns="MedHouseVal")
 y = df["MedHouseVal"]
 FEATURES = list(X.columns)
 
-# ---------- Split 70 / 15 / 15 ----------
+#  Split 70 / 15 / 15 
 X_train, X_tmp, y_train, y_tmp = train_test_split(X, y, test_size=0.30, random_state=42)
 X_val, X_test, y_val, y_test = train_test_split(X_tmp, y_tmp, test_size=0.50, random_state=42)
 print("Tailles :", len(X_train), len(X_val), len(X_test))
 
-# ---------- Prétraitement ----------
+# pre processing
 log_cols = ["Population", "AveRooms", "AveBedrms", "AveOccup"]
 other_cols = [c for c in FEATURES if c not in log_cols]
 
@@ -49,7 +49,7 @@ def evaluate(pipe, X_, y_):
             "MAE": mean_absolute_error(y_, pred),
             "R2": r2_score(y_, pred)}
 
-# ---------- Comparaison sur la validation ----------
+# compare validation
 models = {
     "LinearRegression": LinearRegression(),
     "Ridge": Ridge(alpha=1.0),
@@ -68,11 +68,11 @@ for name, model in models.items():
 print("\nComparaison (validation) :")
 print(pd.DataFrame(results).T.sort_values("RMSE"))
 
-# ---------- Choix du meilleur modèle (RMSE validation) ----------
+# best model (RMSE validation)
 best_name = min(results, key=lambda k: results[k]["RMSE"])
 print("\nMeilleur modèle sur la validation :", best_name)
 
-# ---------- Grilles d'hyperparamètres ----------
+# hyper params grids
 param_grids = {
     "HistGradientBoosting": {
         "model__learning_rate": [0.03, 0.05, 0.1, 0.2],
@@ -97,7 +97,7 @@ param_grids = {
     "LinearRegression": {},
 }
 
-# ---------- Optimisation (CV sur le train uniquement) ----------
+# Optimisation
 base_pipe = Pipeline([("prep", make_preprocessor()), ("model", models[best_name])])
 
 if param_grids[best_name]:
@@ -113,7 +113,7 @@ else:
 
 print("Validation (modèle optimisé) :", evaluate(final_pipe, X_val, y_val))
 
-# ---------- Réentraînement train+val puis test (une seule fois) ----------
+# re training train+val then test
 final_pipe.fit(pd.concat([X_train, X_val]), pd.concat([y_train, y_val]))
 print("\nTEST :", evaluate(final_pipe, X_test, y_test))
 
